@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>3D Тур — Атырау университеті</title>
+  <meta name="description" content="Х.Досмұхамедов атындағы Атырау университетінің 3D виртуалды туры. Интерактивный 3D тур по Атырауского университета им. Х.Досмухамедова."/>
+  <meta property="og:title" content="3D Тур — Атырау университеті"/>
+  <meta property="og:description" content="Виртуалды тур по университету: аудитории, коридоры, Coworking Space, Samsung Innovation Campus, библиотека и столовая."/>
+  <meta property="og:image" content="images/IMG_6848.JPG.jpeg"/>
+  <meta property="og:type" content="website"/>
+  <meta name="theme-color" content="#0d0d0f"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.js"></script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23e9c46a'/><text y='.9em' font-size='60' x='10'>АУ</text></svg>"/>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;900&family=Noto+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0f;
+      --surface: #16181c;
+      --surface2: #1e2128;
+      --border: rgba(255,255,255,0.08);
+      --accent: #e9c46a;
+      --accent2: #2a9d8f;
+      --text: #f0f0f0;
+      --muted: rgba(255,255,255,0.4);
+      --thumb-h: 112px;
+      --header-h: 56px;
+      --transition: 0.35s cubic-bezier(.4,0,.2,1);
+    }
+
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Noto Sans', sans-serif; }
+
+    /* ══ LOADER ══ */
+    #loader {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+      transition: opacity 0.6s, visibility 0.6s;
+    }
+    #loader.gone { opacity: 0; visibility: hidden; }
+    .loader-ring {
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-title { font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 22px; letter-spacing: 0.05em; color: var(--accent); }
+    .loader-sub { font-size: 12px; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; }
+
+    /* ══ LAYOUT ══ */
+    #app {
+      display: grid;
+      grid-template-rows: var(--header-h) 1fr var(--thumb-h);
+      width: 100vw; height: 100vh;
+    }
+    #app.fullscreen {
+      grid-template-rows: 0px 1fr 0px;
+    }
+    #app.thumbs-hidden {
+      grid-template-rows: var(--header-h) 1fr 0px;
+    }
+
+    /* ══ HEADER ══ */
+    header {
+      display: flex; align-items: center; gap: 14px;
+      padding: 0 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: relative; z-index: 100;
+      overflow: hidden;
+    }
+    header::after {
+      content: '';
+      position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.4;
+    }
+    .logo {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900; font-size: 12px; color: #000;
+      flex-shrink: 0;
+    }
+    .header-info { flex: 1; min-width: 0; }
+    .header-info h1 {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700; font-size: 12px; color: #fff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .header-info p { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+    .floor-tabs { display: flex; gap: 4px; flex-shrink: 0; }
+    .ftab {
+      padding: 5px 12px; border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted); font-family: 'Montserrat', sans-serif;
+      font-size: 11px; font-weight: 700;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .ftab:hover { border-color: rgba(233,196,106,0.4); color: var(--accent); }
+    .ftab.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+    .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.2s;
+      font-size: 15px;
+    }
+    .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .icon-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+    /* ══ VIEWER ══ */
+    #viewer-wrap {
+      position: relative; overflow: hidden; background: #000;
+    }
+    #panorama { width: 100%; height: 100%; }
+
+    /* Pannellum overrides */
+    .pnlm-container { background: #000 !important; }
+    .pnlm-hotspot-base { cursor: pointer; }
+
+    /* custom hotspot arrows */
+    .pnlm-hotspot.custom-hs {
+      width: 44px !important; height: 44px !important;
+      margin-left: -22px !important; margin-top: -22px !important;
+      background: rgba(13,13,15,0.82) !important;
+      backdrop-filter: blur(8px);
+      border: 2px solid var(--accent) !important;
+      border-radius: 50% !important;
+      display: flex !important; align-items: center !important; justify-content: center !important;
+      transition: all 0.2s !important;
+      cursor: pointer !important;
+    }
+    .pnlm-hotspot.custom-hs::after {
+      content: none !important;
+    }
+    .pnlm-hotspot.custom-hs::before {
+      content: '▶' !important;
+      font-size: 14px !important;
+      color: var(--accent) !important;
+      line-height: 1 !important;
+      display: block !important;
+    }
+    .pnlm-hotspot.custom-hs:hover {
+      background: var(--accent) !important;
+      transform: scale(1.2) !important;
+    }
+    .pnlm-hotspot.custom-hs:hover::before {
+      color: #000 !important;
+    }
+    /* tooltip */
+    .pnlm-hotspot.custom-hs > span {
+      background: rgba(13,13,15,0.9) !important;
+      border-radius: 6px !important;
+      font-family: 'Montserrat', sans-serif !important;
+      font-size: 11px !important;
+      padding: 5px 10px !important;
+      color: #fff !important;
+      white-space: nowrap !important;
+      border: 1px solid var(--border) !important;
+      bottom: 52px !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+      margin: 0 !important;
+    }
+    .pnlm-hotspot.custom-hs > span:after { display: none !important; }
+
+    /* ══ SCENE LABEL ══ */
+    #scene-label {
+      position: absolute; bottom: 20px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(13,13,15,0.82);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 9px 22px;
+      display: flex; align-items: center; gap: 10px;
+      pointer-events: none; z-index: 20;
+      white-space: nowrap;
+    }
+    #scene-label.animate {
+      animation: slideUp 0.4s cubic-bezier(.4,0,.2,1);
+    }
+    @keyframes slideUp { from { opacity:0; transform: translateX(-50%) translateY(10px); } to { opacity:1; transform: translateX(-50%) translateY(0); } }
+    #scene-label .pulse {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent);
+      animation: pulseAnim 2s infinite;
+    }
+    @keyframes pulseAnim { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+    #scene-label span { font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 500; color: #fff; }
+
+    /* ══ CONTROLS OVERLAY ══ */
+    #controls-overlay {
+      position: absolute; top: 14px; right: 14px;
+      display: flex; flex-direction: column; gap: 6px;
+      z-index: 30;
+    }
+    .ctrl-btn {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(13,13,15,0.8);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 16px;
+      transition: all 0.2s;
+    }
+    .ctrl-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(13,13,15,0.95); }
+    .ctrl-btn.on { background: var(--accent); color: #000; border-color: var(--accent); }
+    .ctrl-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .ctrl-btn:disabled:hover { border-color: var(--border); color: var(--muted); background: rgba(13,13,15,0.8); }
+
+    /* ══ SCENE NAV ARROWS ══ */
+    .scene-nav {
+      position: absolute; top: 50%; z-index: 30;
+      transform: translateY(-50%);
+      width: 48px; height: 48px; border-radius: 50%;
+      background: rgba(13,13,15,0.75);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      color: rgba(255,255,255,0.7);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 20px;
+      transition: all 0.2s;
+      user-select: none;
+    }
+    .scene-nav:hover { background: var(--accent); color: #000; border-color: var(--accent); transform: translateY(-50%) scale(1.1); }
+    .scene-nav:disabled { opacity: 0.2; cursor: not-allowed; pointer-events: none; }
+    .scene-nav:disabled:hover { background: rgba(13,13,15,0.75); color: rgba(255,255,255,0.7); border-color: var(--border); transform: translateY(-50%); }
+    #btnPrev { left: 14px; }
+    #btnNext { right: 14px; }
+
+    /* ══ THUMBNAILS BAR ══ */
+    #thumbs-bar {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center;
+      gap: 0; overflow: hidden;
+      position: relative;
+    }
+    #thumbs-bar::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.3;
+    }
+
+    .floor-label-bar {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 9px; font-weight: 700;
+      letter-spacing: 0.15em;
+      color: var(--accent);
+      padding: 0 10px;
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+
+    #thumbs-scroll {
+      display: flex;
+      gap: 6px;
+      padding: 8px 10px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      flex: 1;
+      scroll-behavior: smooth;
+    }
+    #thumbs-scroll::-webkit-scrollbar { height: 3px; }
+    #thumbs-scroll::-webkit-scrollbar-track { background: transparent; }
+    #thumbs-scroll::-webkit-scrollbar-thumb { background: rgba(233,196,106,0.3); border-radius: 2px; }
+
+    .thumb {
+      flex-shrink: 0;
+      width: 130px; height: 78px;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .thumb img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s;
+      pointer-events: none;
+    }
+    .thumb:hover { border-color: rgba(233,196,106,0.5); }
+    .thumb:hover img { transform: scale(1.06); }
+    .thumb.active { border-color: var(--accent); }
+    .thumb.active::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(233,196,106,0.15);
+    }
+    .thumb-label {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(transparent, rgba(0,0,0,0.85));
+      padding: 18px 6px 5px;
+      font-size: 9px; font-weight: 500;
+      color: rgba(255,255,255,0.85);
+      font-family: 'Montserrat', sans-serif;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .thumb.active .thumb-label { color: var(--accent); }
+
+    /* ══ FULLSCREEN ══ */
+    body.is-fullscreen header,
+    body.is-fullscreen #thumbs-bar { display: none; }
+    body.is-fullscreen #app {
+      grid-template-rows: 0 1fr 0;
+    }
+
+    /* ══ TRANSITION FADE ══ */
+    #fade {
+      position: absolute; inset: 0;
+      background: #000;
+      opacity: 0; pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.3s;
+    }
+    #fade.show { opacity: 1; }
+
+    /* ══ VR HINT ══ */
+    #vr-hint {
+      position: absolute; top: 14px; left: 14px;
+      background: rgba(13,13,15,0.75);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 10px; color: var(--muted);
+      pointer-events: none; z-index: 30;
+      transition: opacity 0.5s;
+    }
+
+    @media (max-width: 640px) {
+      :root { --thumb-h: 90px; --header-h: 50px; }
+      .thumb { width: 100px; height: 60px; }
+      .header-info h1 { font-size: 10px; }
+      .floor-tabs .ftab { padding: 4px 8px; font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="loader-ring"></div>
+  <div class="loader-title">АТЫРАУ УНИ</div>
+  <div class="loader-sub">Виртуалды тур жүктелуде</div>
+</div>
+
+<div id="app">
+  <!-- HEADER -->
+  <header>
+    <div class="logo">АУ</div>
+    <div class="header-info">
+      <h1>Х.Досмұхамедов атындағы Атырау университеті</h1>
+      <p>Виртуалды тур • 3D Virtual Tour</p>
+    </div>
+    <div class="floor-tabs" id="floorTabs">
+      <button class="ftab active" onclick="showFloor(1)">1 қабат</button>
+      <button class="ftab" onclick="showFloor(2)">2 қабат</button>
+      <button class="ftab" onclick="showFloor(3)">3 қабат</button>
+      <button class="ftab" onclick="showFloor(4)">4 қабат</button>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btnThumbToggle" onclick="toggleThumbs()" title="Миниатюры" aria-label="Миниатюраларды жасыру/көрсету">⊞</button>
+      <button class="icon-btn" id="btnFS" onclick="toggleFullscreen()" title="Полный экран" aria-label="Толық экран">⛶</button>
+    </div>
+  </header>
+
+  <!-- VIEWER -->
+  <div id="viewer-wrap">
+    <div id="fade"></div>
+    <div id="panorama"></div>
+    <div id="scene-label"><div class="pulse"></div><span id="lblText">—</span></div>
+    <div id="vr-hint">🖱 Сүйреп айналдырыңыз / Drag to look around</div>
+    <button class="scene-nav" id="btnPrev" onclick="navScene(-1)" aria-label="Алдыңғы сцена">&#8592;</button>
+    <button class="scene-nav" id="btnNext" onclick="navScene(1)"  aria-label="Келесі сцена">&#8594;</button>
+    <div id="controls-overlay">
+      <button class="ctrl-btn" id="btnAutorot" onclick="toggleAutoRotate()" title="Авто-вращение" aria-label="Автоматты айналу">⟳</button>
+      <button class="ctrl-btn" id="btnZoomIn"  onclick="zoomIn()"           title="Увеличить"     aria-label="Үлкейту">+</button>
+      <button class="ctrl-btn" id="btnZoomOut" onclick="zoomOut()"          title="Уменьшить"     aria-label="Кішірейту">−</button>
+    </div>
+  </div>
+
+  <!-- THUMBNAILS -->
+  <div id="thumbs-bar">
+    <div class="floor-label-bar" id="floorBarLabel">1 ҚАБАТ</div>
+    <div id="thumbs-scroll"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════
+// SCENES
+// ═══════════════════════════════════
+const SCENES = {
+  university_front:  { floor:1, label:"Университет — алдыңғы жақ",  icon:"🏛", img:"images/IMG_6848.JPG.jpeg",
+    hs:[{p:0,y:160,s:"entrance",t:"Кіру →"}] },
+  university_front2: { floor:1, label:"Университет — фасад",         icon:"🏛", img:"images/IMG_6852.JPG.jpeg",
+    hs:[{p:0,y:180,s:"university_front",t:"← Артқа"},{p:0,y:0,s:"entrance",t:"Кіру →"}] },
+  entrance:          { floor:1, label:"Кіру / Главный вход",          icon:"🚪", img:"images/IMG_6850.JPG.jpeg",
+    hs:[{p:0,y:0,s:"university_front",t:"← Сыртқа"},{p:0,y:180,s:"corridor1",t:"Дәліз →"}] },
+  corridor1:         { floor:1, label:"Дәліз / Коридор 1 этаж",       icon:"🏫", img:"images/IMG_6855.JPG.jpeg",
+    hs:[{p:0,y:180,s:"entrance",t:"← Кіру"},{p:0,y:-60,s:"passage_left",t:"Асхана / Кітапхана"},{p:0,y:60,s:"passage_right",t:"Өту →"}] },
+  passage_left:      { floor:1, label:"Өту — сол жақ",                icon:"🚶", img:"images/IMG_6868.JPG.jpeg",
+    hs:[{p:0,y:180,s:"corridor1",t:"← Дәліз"},{p:0,y:-90,s:"canteen",t:"Асхана"},{p:0,y:90,s:"library",t:"Кітапхана"}] },
+  canteen:           { floor:1, label:"Асхана / Столовая",             icon:"🍽", img:"images/IMG_6853.JPG.jpeg",
+    hs:[{p:0,y:180,s:"passage_left",t:"← Артқа"}] },
+  library:           { floor:1, label:"Кітапхана / Библиотека",        icon:"📚", img:"images/IMG_6854.JPG.jpeg",
+    hs:[{p:0,y:180,s:"passage_left",t:"← Артқа"}] },
+  passage_right:     { floor:1, label:"Өту — оң жақ",                 icon:"🚶", img:"images/IMG_6856.JPG.jpeg",
+    hs:[{p:0,y:180,s:"corridor1",t:"← Дәліз"},{p:0,y:0,s:"passage1b",t:"Өту →"},{p:0,y:90,s:"floor2_start",t:"2 қабат ↑"}] },
+  passage1b:         { floor:1, label:"Өту / Переход",                 icon:"🚶", img:"images/IMG_6861.JPG.jpeg",
+    hs:[{p:0,y:180,s:"passage_right",t:"← Артқа"},{p:0,y:-90,s:"room119",t:"119 аудитория"},{p:0,y:90,s:"room125",t:"125 аудитория"}] },
+  room119:           { floor:1, label:"119 аудитория",                  icon:"🎓", img:"images/IMG_6859.JPG.jpeg",
+    hs:[{p:0,y:180,s:"passage1b",t:"← Артқа"}] },
+  room125:           { floor:1, label:"125 аудитория",                  icon:"🎓", img:"images/IMG_6871.JPG.jpeg",
+    hs:[{p:0,y:180,s:"passage1b",t:"← Артқа"}] },
+
+  floor2_start:      { floor:2, label:"2 қабат — кіреберіс",           icon:"🏢", img:"images/IMG_6857.JPG.jpeg",
+    hs:[{p:0,y:0,s:"floor2_passage",t:"Өту →"},{p:160,y:80,s:"passage_right",t:"↓ 1 қабат"},{p:0,y:90,s:"floor3_start",t:"↑ 3 қабат"}] },
+  floor2_passage:    { floor:2, label:"Өту / 2 этаж",                  icon:"🚶", img:"images/IMG_6858.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor2_start",t:"← Артқа"},{p:0,y:-90,s:"coworking",t:"Coworking Space"},{p:0,y:90,s:"it_classroom",t:"IT Classroom"},{p:0,y:0,s:"floor2_corridor",t:"Дәліз →"}] },
+  coworking:         { floor:2, label:"Coworking Space",                icon:"💻", img:"images/IMG_6875.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor2_passage",t:"← Артқа"}] },
+  it_classroom:      { floor:2, label:"IT Classroom",                   icon:"🖥", img:"images/IMG_6860.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor2_passage",t:"← Артқа"}] },
+  floor2_corridor:   { floor:2, label:"Дәліз / 2 этаж",                icon:"🏫", img:"images/IMG_6864.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor2_passage",t:"← Артқа"},{p:0,y:0,s:"floor2_passage2",t:"Өту →"}] },
+  floor2_passage2:   { floor:2, label:"Өту — Samsung жақ",             icon:"🚶", img:"images/IMG_6877.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor2_corridor",t:"← Артқа"},{p:0,y:0,s:"samsung_campus",t:"Samsung Campus →"}] },
+  samsung_campus:    { floor:2, label:"Samsung Innovation Campus",      icon:"📱", img:"images/IMG_6878.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor2_passage2",t:"← Артқа"},{p:0,y:0,s:"floor2_trans1",t:"Өту →"}] },
+  floor2_trans1:     { floor:2, label:"Өту / Бас корпусқа",             icon:"🚶", img:"images/IMG_6867.JPG.jpeg",
+    hs:[{p:0,y:180,s:"samsung_campus",t:"← Артқа"},{p:0,y:0,s:"floor2_trans2",t:"Өту →"}] },
+  floor2_trans2:     { floor:2, label:"Өту / Кіреберіс",               icon:"🚶", img:"images/IMG_6886.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor2_trans1",t:"← Артқа"},{p:0,y:0,s:"main_building",t:"Бас корпус →"}] },
+  main_building:     { floor:2, label:"Бас корпус / Главный корпус",    icon:"🏛", img:"images/IMG_6887.JPG.jpeg",
+    hs:[{p:0,y:0,s:"main_floor2",t:"2 қабат ↑"},{p:0,y:180,s:"floor2_trans2",t:"← Артқа"}] },
+  main_floor2:       { floor:2, label:"Бас корпус — 2 қабат",          icon:"🏢", img:"images/IMG_6888.JPG.jpeg",
+    hs:[{p:0,y:180,s:"main_building",t:"← Артқа"},{p:0,y:-90,s:"rektorat",t:"Ректорат"},{p:0,y:90,s:"zus",t:"ЗУС"}] },
+  rektorat:          { floor:2, label:"Ректорат",                       icon:"🏛", img:"images/IMG_6889.JPG.jpeg",
+    hs:[{p:0,y:180,s:"main_floor2",t:"← Артқа"}] },
+  zus:               { floor:2, label:"ЗУС",                            icon:"📋", img:"images/IMG_6890.JPG.jpeg",
+    hs:[{p:0,y:180,s:"main_floor2",t:"← Артқа"}] },
+
+  floor3_start:      { floor:3, label:"3 қабат — кіреберіс",           icon:"🏢", img:"images/IMG_6894.JPG.jpeg",
+    hs:[{p:0,y:0,s:"lecture_hall",t:"Дәрісхана →"},{p:0,y:180,s:"floor2_start",t:"↓ 2 қабат"},{p:0,y:90,s:"floor4_start",t:"↑ 4 қабат"}] },
+  lecture_hall:      { floor:3, label:"Дәрісхана / Лекц. зал",         icon:"📖", img:"images/IMG_6876.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor3_start",t:"← Артқа"},{p:0,y:0,s:"floor3_p1",t:"Өту →"}] },
+  floor3_p1:         { floor:3, label:"Өту / 3 этаж",                  icon:"🚶", img:"images/IMG_6870.JPG.jpeg",
+    hs:[{p:0,y:180,s:"lecture_hall",t:"← Артқа"},{p:0,y:-90,s:"act_hall",t:"Акт Залы"},{p:0,y:0,s:"floor3_p2",t:"Өту →"}] },
+  act_hall:          { floor:3, label:"Акт Залы / Актовый зал",         icon:"🎭", img:"images/IMG_6851.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor3_p1",t:"← Артқа"}] },
+  floor3_p2:         { floor:3, label:"Өту — 325/323 ауд.",            icon:"🚶", img:"images/IMG_6872.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor3_p1",t:"← Артқа"},{p:0,y:-90,s:"room325",t:"325 аудитория"},{p:0,y:90,s:"room323",t:"323 аудитория"},{p:0,y:0,s:"floor3_p3",t:"Өту →"}] },
+  room325:           { floor:3, label:"325 аудитория",                  icon:"🎓", img:"images/IMG_6882.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor3_p2",t:"← Артқа"}] },
+  room323:           { floor:3, label:"323 аудитория",                  icon:"🎓", img:"images/IMG_6874.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor3_p2",t:"← Артқа"}] },
+  floor3_p3:         { floor:3, label:"Өту — 313 ауд.",                icon:"🚶", img:"images/IMG_6873.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor3_p2",t:"← Артқа"},{p:0,y:90,s:"room313",t:"313 аудитория"},{p:0,y:0,s:"floor3_corridor",t:"Дәліз →"}] },
+  room313:           { floor:3, label:"313 аудитория",                  icon:"🎓", img:"images/IMG_6880.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor3_p3",t:"← Артқа"}] },
+  floor3_corridor:   { floor:3, label:"Дәліз / 3 этаж",                icon:"🏫", img:"images/IMG_6892.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor3_p3",t:"← Артқа"},{p:0,y:0,s:"floor3_p4",t:"Өту →"}] },
+  floor3_p4:         { floor:3, label:"Өту — 319/316 ауд.",            icon:"🚶", img:"images/IMG_6881.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor3_corridor",t:"← Артқа"},{p:0,y:-90,s:"room319",t:"319 аудитория"},{p:0,y:90,s:"room316",t:"316 аудитория"}] },
+  room319:           { floor:3, label:"319 аудитория",                  icon:"🎓", img:"images/IMG_6879.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor3_p4",t:"← Артқа"}] },
+  room316:           { floor:3, label:"316 аудитория",                  icon:"🎓", img:"images/IMG_6895.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor3_p4",t:"← Өту"},{p:0,y:90,s:"floor3_corridor",t:"← Дәліз"}] },
+
+  floor4_start:      { floor:4, label:"4 қабат — кіреберіс",           icon:"🏢", img:"images/IMG_6883.JPG.jpeg",
+    hs:[{p:0,y:0,s:"floor4_corridor",t:"Дәліз →"},{p:0,y:180,s:"floor3_start",t:"↓ 3 қабат"}] },
+  floor4_corridor:   { floor:4, label:"Дәліз / 4 этаж",                icon:"🏫", img:"images/IMG_6885.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor4_start",t:"← Артқа"},{p:0,y:0,s:"floor4_passage",t:"Өту →"}] },
+  floor4_passage:    { floor:4, label:"Өту / 4 этаж",                  icon:"🚶", img:"images/IMG_6884.JPG.jpeg",
+    hs:[{p:0,y:180,s:"floor4_corridor",t:"← Артқа"}] },
+};
+
+const FLOOR_START = { 1:"university_front", 2:"floor2_start", 3:"floor3_start", 4:"floor4_start" };
+const FLOOR_NAMES = { 1:"1 ҚАБАТ", 2:"2 ҚАБАТ", 3:"3 ҚАБАТ", 4:"4 ҚАБАТ" };
+const MIN_HFOV = 50, MAX_HFOV = 120;
+
+let viewer = null;
+let currentScene = "university_front";
+let currentFloor = 1;
+let autoRotating = false;
+let thumbsVisible = true;
+let pannellumConfig = null;
+
+// ── Build Pannellum config (cached) ──
+function getConfig() {
+  if (pannellumConfig) return pannellumConfig;
+  pannellumConfig = {
+    default: { firstScene:"university_front", autoLoad:true, showControls:false, hfov:100, minHfov:MIN_HFOV, maxHfov:MAX_HFOV },
+    scenes: {}
+  };
+  for (const [id, s] of Object.entries(SCENES)) {
+    pannellumConfig.scenes[id] = {
+      panorama: s.img,
+      hotSpots: s.hs.map(h => ({ pitch:h.p, yaw:h.y, type:"scene", sceneId:h.s, text:h.t, cssClass:"custom-hs" }))
+    };
+  }
+  return pannellumConfig;
+}
+
+// ── Single source of truth for UI updates ──
+// Does NOT call buildThumbs — caller decides when to rebuild
+function updateSceneUI(sceneId) {
+  const scene = SCENES[sceneId];
+  if (!scene) return;
+  // Re-trigger scene label animation
+  const lbl = document.getElementById("scene-label");
+  lbl.classList.remove("animate");
+  void lbl.offsetWidth; // force reflow
+  lbl.classList.add("animate");
+  document.getElementById("lblText").textContent = scene.label;
+  document.querySelectorAll(".thumb").forEach(t => t.classList.toggle("active", t.dataset.id === sceneId));
+  scrollToActiveThumb();
+}
+
+function updateFloorUI(sceneId) {
+  const scene = SCENES[sceneId];
+  if (!scene) return;
+  const newFloor = scene.floor;
+  if (newFloor !== currentFloor) {
+    currentFloor = newFloor;
+    document.querySelectorAll(".ftab").forEach((t,i) => t.classList.toggle("active", i+1===currentFloor));
+    buildThumbs(currentFloor); // rebuilds with correct currentScene already set
+  }
+  updateSceneUI(sceneId);
+}
+
+// ── Thumbnails ──
+function buildThumbs(floor) {
+  const scroll = document.getElementById("thumbs-scroll");
+  scroll.innerHTML = "";
+  document.getElementById("floorBarLabel").textContent = FLOOR_NAMES[floor];
+  const floorScenes = Object.entries(SCENES).filter(([,s]) => s.floor === floor);
+  floorScenes.forEach(([id, s], idx) => {
+    const div = document.createElement("div");
+    div.className = "thumb" + (id === currentScene ? " active" : "");
+    div.dataset.id = id;
+    const loading = idx < 5 ? "eager" : "lazy";
+    div.innerHTML = `<img src="${s.img}" alt="${s.label}" loading="${loading}"/><div class="thumb-label">${s.icon} ${s.label}</div>`;
+    div.onclick = () => goTo(id);
+    scroll.appendChild(div);
+  });
+}
+
+function scrollToActiveThumb() {
+  const active = document.querySelector(".thumb.active");
+  if (active) active.scrollIntoView({ behavior:"smooth", inline:"center", block:"nearest" });
+}
+
+// ── Navigation ──
+function goTo(sceneId, force = false) {
+  if (!SCENES[sceneId] || (!force && sceneId === currentScene)) return;
+  const fade = document.getElementById("fade");
+  fade.classList.add("show");
+  setTimeout(() => {
+    currentScene = sceneId;
+    viewer.loadScene(sceneId);
+    updateFloorUI(sceneId);
+    updateNavBtns();
+    setTimeout(() => fade.classList.remove("show"), 200);
+  }, 200);
+}
+
+// showFloor: update tabs, rebuild thumbs, navigate — no double buildThumbs
+function showFloor(floor) {
+  const targetScene = FLOOR_START[floor];
+  // Update tabs
+  document.querySelectorAll(".ftab").forEach((t,i) => t.classList.toggle("active", i+1===floor));
+  // If already on this floor's start scene, just rebuild thumbs and scroll
+  if (currentScene === targetScene) {
+    currentFloor = floor;
+    buildThumbs(floor);
+    return;
+  }
+  // Navigate — updateFloorUI inside goTo will handle buildThumbs if floor changed
+  // But we force it in case currentFloor is already correct (tab re-click edge case)
+  currentFloor = floor;
+  buildThumbs(floor);
+  // Use force=true to bypass currentScene guard
+  goTo(targetScene, true);
+}
+
+// ── Scene prev/next navigation ──
+function navScene(dir) {
+  const ids = Object.keys(SCENES).filter(id => SCENES[id].floor === currentFloor);
+  const idx = ids.indexOf(currentScene);
+  const next = idx + dir;
+  if (next >= 0 && next < ids.length) goTo(ids[next]);
+}
+function updateNavBtns() {
+  const ids = Object.keys(SCENES).filter(id => SCENES[id].floor === currentFloor);
+  const idx = ids.indexOf(currentScene);
+  document.getElementById("btnPrev").disabled = idx <= 0;
+  document.getElementById("btnNext").disabled = idx >= ids.length - 1;
+}
+
+// ── Zoom with limits ──
+function updateZoomBtns() {
+  const hfov = viewer.getHfov();
+  document.getElementById("btnZoomIn").disabled  = hfov <= MIN_HFOV;
+  document.getElementById("btnZoomOut").disabled = hfov >= MAX_HFOV;
+}
+function zoomIn()  { viewer.setHfov(Math.max(MIN_HFOV, viewer.getHfov() - 10), true); updateZoomBtns(); }
+function zoomOut() { viewer.setHfov(Math.min(MAX_HFOV, viewer.getHfov() + 10), true); updateZoomBtns(); }
+
+// ── Controls ──
+function toggleAutoRotate() {
+  autoRotating = !autoRotating;
+  document.getElementById("btnAutorot").classList.toggle("on", autoRotating);
+  autoRotating ? viewer.startAutoRotate() : viewer.stopAutoRotate();
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen();
+    document.getElementById("btnFS").classList.add("active");
+  } else {
+    document.exitFullscreen();
+    document.getElementById("btnFS").classList.remove("active");
+  }
+}
+
+function toggleThumbs() {
+  thumbsVisible = !thumbsVisible;
+  const bar = document.getElementById("thumbs-bar");
+  const app = document.getElementById("app");
+  if (!thumbsVisible) {
+    bar.style.display = "none";
+  } else {
+    bar.style.display = "";
+  }
+  const root = getComputedStyle(document.documentElement);
+  const hh = root.getPropertyValue("--header-h").trim();
+  const th = root.getPropertyValue("--thumb-h").trim();
+  app.style.gridTemplateRows = thumbsVisible ? `${hh} 1fr ${th}` : `${hh} 1fr 0px`;
+  document.getElementById("btnThumbToggle").classList.toggle("active", !thumbsVisible);
+}
+
+// ── Loader ──
+function hideLoader() {
+  document.getElementById("loader").classList.add("gone");
+}
+
+// ── Keyboard navigation ──
+function setupKeyboard() {
+  const floorKeys = { "1":1, "2":2, "3":3, "4":4 };
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT") return;
+    switch(e.key) {
+      case "ArrowRight": case "ArrowDown": {
+        // go to next scene in current floor
+        const ids = Object.keys(SCENES).filter(id => SCENES[id].floor === currentFloor);
+        const idx = ids.indexOf(currentScene);
+        if (idx < ids.length - 1) goTo(ids[idx + 1]);
+        break;
+      }
+      case "ArrowLeft": case "ArrowUp": {
+        const ids = Object.keys(SCENES).filter(id => SCENES[id].floor === currentFloor);
+        const idx = ids.indexOf(currentScene);
+        if (idx > 0) goTo(ids[idx - 1]);
+        break;
+      }
+      case "f": case "F": toggleFullscreen(); break;
+      case "r": case "R": toggleAutoRotate(); break;
+      case "+": case "=": zoomIn(); break;
+      case "-": zoomOut(); break;
+    }
+    if (floorKeys[e.key]) showFloor(parseInt(e.key));
+  });
+}
+
+// ── Init ──
+window.addEventListener("load", () => {
+  buildThumbs(1);
+  document.getElementById("lblText").textContent = SCENES["university_front"].label;
+  updateNavBtns();
+  // Add animate class initially
+  document.getElementById("scene-label").classList.add("animate");
+
+  viewer = pannellum.viewer("panorama", getConfig());
+
+  // Single loader handler
+  const loaderTimeout = setTimeout(hideLoader, 8000);
+  viewer.on("load", () => { clearTimeout(loaderTimeout); setTimeout(hideLoader, 500); });
+
+  // scenechange: pannellum-native hotspot navigation
+  viewer.on("scenechange", (id) => {
+    if (!SCENES[id]) return;
+    currentScene = id;
+    updateFloorUI(id);
+    updateNavBtns();
+  });
+
+  // VR hint: hide after first interaction, then remove from DOM after transition
+  const hint = document.getElementById("vr-hint");
+  function hideHint() {
+    hint.style.opacity = "0";
+    hint.style.pointerEvents = "none";
+    setTimeout(() => { hint.style.display = "none"; }, 600);
+    document.removeEventListener("mousedown", hideHint);
+    document.removeEventListener("touchstart", hideHint);
+  }
+  document.addEventListener("mousedown", hideHint);
+  document.addEventListener("touchstart", hideHint);
+
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement) document.getElementById("btnFS").classList.remove("active");
+  });
+
+  setupKeyboard();
+});
+</script>
+</body>
+</html>
