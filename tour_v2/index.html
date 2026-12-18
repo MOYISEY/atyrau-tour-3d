@@ -10,8 +10,6 @@
   <meta property="og:image" content="images/IMG_6848.JPG.jpeg"/>
   <meta property="og:type" content="website"/>
   <meta name="theme-color" content="#0d0d0f"/>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.css"/>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.js"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23e9c46a'/><text y='.9em' font-size='60' x='10'>АУ</text></svg>"/>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;900&family=Noto+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
   <style>
@@ -126,6 +124,17 @@
       position: relative; overflow: hidden; background: #000;
     }
     #panorama { width: 100%; height: 100%; }
+    #photo-mode:not([hidden]) {
+      position: absolute; inset: 0; display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px;
+      align-items: center; justify-items: center; padding: 14px 48px 54px;
+      background: #0d0d0f; text-align: center;
+    }
+    #photo-mode img { display: block; max-width: min(100%, 640px); max-height: 100%; object-fit: contain; }
+    #photo-mode p { font-size: 13px; line-height: 1.4; }
+    #photo-original { color: var(--accent); padding: 12px 4px; overflow-wrap: anywhere; }
+    body.photo-only #vr-hint, body.photo-only #controls-overlay { display: none; }
+    .thumb:focus-visible, #photo-original:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
     /* Pannellum overrides */
     .pnlm-container { background: #000 !important; }
@@ -415,6 +424,12 @@
   <div id="viewer-wrap">
     <div id="fade"></div>
     <div id="panorama"></div>
+    <div id="photo-mode" hidden>
+      <p role="status"><span>3D қолжетімсіз. Фотоларды қарауға болады.</span><br>
+        <span lang="ru">3D недоступно. Можно посмотреть фотографии.</span></p>
+      <img id="photo-preview" alt="" width="320" height="192" decoding="async"/>
+      <a id="photo-original" target="_blank" rel="noopener" hidden>Түпнұсқа / Оригинал</a>
+    </div>
     <button type="button" id="exitTheater" hidden onclick="toggleFullscreen()">Шығу / Выйти</button>
     <div id="scene-label"><div class="pulse"></div><span id="lblText">—</span></div>
     <div id="vr-hint">🖱 Сүйреп айналдырыңыз / Drag to look around</div>
@@ -529,6 +544,7 @@ const FLOOR_NAMES = { 1:"1 ҚАБАТ", 2:"2 ҚАБАТ", 3:"3 ҚАБАТ", 4:"4
 const MIN_HFOV = 50, MAX_HFOV = 120;
 
 let viewer = null;
+let photoOnly = false;
 let currentScene = "university_front";
 let currentFloor = 1;
 let autoRotating = false;
@@ -564,6 +580,7 @@ function updateSceneUI(sceneId) {
   document.getElementById("lblText").textContent = scene.label;
   document.querySelectorAll(".thumb").forEach(t => t.classList.toggle("active", t.dataset.id === sceneId));
   scrollToActiveThumb();
+  if (photoOnly) updatePhoto(scene);
 }
 
 function updateFloorUI(sceneId) {
@@ -585,7 +602,9 @@ function buildThumbs(floor) {
   document.getElementById("floorBarLabel").textContent = FLOOR_NAMES[floor];
   const floorScenes = Object.entries(SCENES).filter(([,s]) => s.floor === floor);
   floorScenes.forEach(([id, s], idx) => {
-    const div = document.createElement("div");
+    const div = document.createElement("button");
+    div.type = "button";
+    div.setAttribute("aria-label", s.label);
     div.className = "thumb" + (id === currentScene ? " active" : "");
     div.dataset.id = id;
     const loading = idx < 5 ? "eager" : "lazy";
@@ -604,11 +623,17 @@ function scrollToActiveThumb() {
 // ── Navigation ──
 function goTo(sceneId, force = false) {
   if (!SCENES[sceneId] || (!force && sceneId === currentScene)) return;
+  if (!viewer) {
+    currentScene = sceneId;
+    updateFloorUI(sceneId);
+    updateNavBtns();
+    return;
+  }
   const fade = document.getElementById("fade");
   fade.classList.add("show");
   setTimeout(() => {
     currentScene = sceneId;
-    viewer.loadScene(sceneId);
+    viewer?.loadScene(sceneId);
     updateFloorUI(sceneId);
     updateNavBtns();
     setTimeout(() => fade.classList.remove("show"), 200);
@@ -650,15 +675,17 @@ function updateNavBtns() {
 
 // ── Zoom with limits ──
 function updateZoomBtns() {
+  if (!viewer || photoOnly) return;
   const hfov = viewer.getHfov();
   document.getElementById("btnZoomIn").disabled  = hfov <= MIN_HFOV;
   document.getElementById("btnZoomOut").disabled = hfov >= MAX_HFOV;
 }
-function zoomIn()  { viewer.setHfov(Math.max(MIN_HFOV, viewer.getHfov() - 10), true); updateZoomBtns(); }
-function zoomOut() { viewer.setHfov(Math.min(MAX_HFOV, viewer.getHfov() + 10), true); updateZoomBtns(); }
+function zoomIn()  { if (!viewer || photoOnly) return; viewer.setHfov(Math.max(MIN_HFOV, viewer.getHfov() - 10), true); updateZoomBtns(); }
+function zoomOut() { if (!viewer || photoOnly) return; viewer.setHfov(Math.min(MAX_HFOV, viewer.getHfov() + 10), true); updateZoomBtns(); }
 
 // ── Controls ──
 function toggleAutoRotate() {
+  if (!viewer || photoOnly) return;
   autoRotating = !autoRotating;
   document.getElementById("btnAutorot").classList.toggle("on", autoRotating);
   autoRotating ? viewer.startAutoRotate() : viewer.stopAutoRotate();
@@ -733,6 +760,59 @@ function toggleThumbs() {
   document.getElementById("btnThumbToggle").classList.toggle("active", !thumbsVisible);
 }
 
+// ── Photo fallback / optional panorama assets ──
+const PANORAMA_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/";
+function updatePhoto(scene) {
+  const photo = document.getElementById("photo-preview");
+  photo.alt = scene.label;
+  photo.src = "thumbs/" + scene.img.split("/").pop() + ".webp";
+  const original = document.getElementById("photo-original");
+  original.href = scene.img;
+  original.hidden = false;
+}
+function showPhotos() {
+  if (photoOnly) return;
+  photoOnly = true;
+  const failed = viewer;
+  viewer = null;
+  if (failed) {
+    // Don't destroy the renderer in its own error callback.
+    queueMicrotask(() => { try { failed.destroy(); } catch {} });
+  }
+  document.body.classList.add("photo-only");
+  document.getElementById("panorama").hidden = true;
+  document.getElementById("photo-mode").hidden = false;
+  document.getElementById("fade").classList.remove("show");
+  updatePhoto(SCENES[currentScene]);
+  hideLoader();
+}
+function loadPanoramaAssets() {
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = PANORAMA_CDN + "pannellum.css";
+  const js = document.createElement("script");
+  js.src = PANORAMA_CDN + "pannellum.js";
+  let timer;
+  const request = node => new Promise((resolve, reject) => {
+    node.onload = resolve;
+    node.onerror = reject;
+    document.head.append(node);
+  });
+  return Promise.race([
+    Promise.all([request(css), request(js)]),
+    new Promise((_, reject) => { timer = setTimeout(reject, 8000); })
+  ]).finally(() => clearTimeout(timer));
+}
+function hasWebGL() {
+  try {
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+    if (!gl) return false;
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
+  } catch { return false; }
+}
+
 // ── Loader ──
 function hideLoader() {
   document.getElementById("loader").classList.add("gone");
@@ -768,26 +848,30 @@ function setupKeyboard() {
 }
 
 // ── Init ──
-window.addEventListener("load", () => {
+window.addEventListener("DOMContentLoaded", () => {
   buildThumbs(1);
   document.getElementById("lblText").textContent = SCENES["university_front"].label;
   updateNavBtns();
   // Add animate class initially
   document.getElementById("scene-label").classList.add("animate");
 
-  viewer = pannellum.viewer("panorama", getConfig());
-
-  // Single loader handler
-  const loaderTimeout = setTimeout(hideLoader, 8000);
-  viewer.on("load", () => { clearTimeout(loaderTimeout); setTimeout(hideLoader, 500); });
-
-  // scenechange: pannellum-native hotspot navigation
-  viewer.on("scenechange", (id) => {
-    if (!SCENES[id]) return;
-    currentScene = id;
-    updateFloorUI(id);
-    updateNavBtns();
-  });
+  if (!hasWebGL()) showPhotos();
+  else loadPanoramaAssets().then(() => {
+    // The visitor may have already selected a floor while the assets loaded.
+    const config = getConfig();
+    config.default.firstScene = currentScene;
+    viewer = window.pannellum.viewer("panorama", config);
+    const loaderTimeout = setTimeout(hideLoader, 8000);
+    viewer.on("load", () => { clearTimeout(loaderTimeout); setTimeout(hideLoader, 500); });
+    viewer.on("error", () => { clearTimeout(loaderTimeout); showPhotos(); });
+    viewer.on("scenechange", (id) => {
+      if (!SCENES[id]) return;
+      currentScene = id;
+      updateFloorUI(id);
+      updateNavBtns();
+    });
+    document.getElementById("panorama").addEventListener("webglcontextlost", showPhotos, true);
+  }).catch(showPhotos);
 
   // VR hint: hide after first interaction, then remove from DOM after transition
   const hint = document.getElementById("vr-hint");
